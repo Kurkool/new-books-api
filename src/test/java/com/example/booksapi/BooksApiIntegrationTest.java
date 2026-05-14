@@ -12,7 +12,9 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -98,5 +100,44 @@ class BooksApiIntegrationTest extends AbstractIntegrationTest {
                 .content(body))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.title").value("Malformed JSON"));
+    }
+
+    @Test
+    void get_returns_books_for_author_after_post() throws Exception {
+        postBook("First",  "Somchai", "2569-05-14");
+        postBook("Second", "Somchai", "2570-01-02");
+        postBook("Other",  "Wichai",  "2568-12-31");
+
+        mvc.perform(get("/books").param("author", "Somchai"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[?(@.title=='First')].publishedDate").value(
+                    org.hamcrest.Matchers.contains("2569-05-14")))
+            .andExpect(jsonPath("$[?(@.title=='Second')].publishedDate").value(
+                    org.hamcrest.Matchers.contains("2570-01-02")));
+    }
+
+    @Test
+    void get_returns_empty_array_for_unknown_author() throws Exception {
+        mvc.perform(get("/books").param("author", "Nobody"))
+            .andExpect(status().isOk())
+            .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void get_returns_400_when_author_param_missing() throws Exception {
+        mvc.perform(get("/books"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.title").value("Missing parameter"));
+    }
+
+    private void postBook(String title, String author, String beDate) throws Exception {
+        String body = String.format(
+                "{\"title\":\"%s\",\"author\":\"%s\",\"publishedDate\":\"%s\"}",
+                title, author, beDate);
+        mvc.perform(post("/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isCreated());
     }
 }
