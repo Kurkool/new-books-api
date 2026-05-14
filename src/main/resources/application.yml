@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: books-api
+  datasource:
+    url:      ${MYSQL_URL:jdbc:mysql://localhost:3306/booksdb}
+    username: ${MYSQL_USER:books}
+    password: ${MYSQL_PASSWORD:books}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true

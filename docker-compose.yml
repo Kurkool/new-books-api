@@ -1,0 +1,9 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: booksdb
+      MYSQL_USER: books
+      MYSQL_PASSWORD: books
+      MYSQL_ROOT_PASSWORD: root
+    ports: [ "3306:3306" ]
